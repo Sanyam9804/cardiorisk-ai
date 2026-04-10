@@ -1,3 +1,12 @@
+---
+title: CardioRisk AI
+emoji: 🫀
+colorFrom: red
+colorTo: pink
+sdk: docker
+pinned: false
+---
+
 # CardioRisk AI — Heart Attack Risk Prediction System
 
 > **Clinical decision support — not a diagnostic tool.**  
