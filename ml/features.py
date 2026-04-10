@@ -24,7 +24,7 @@ FEATURES: list[str] = [
     "age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
     "thalach", "exang", "oldpeak", "slope", "ca", "thal",
     # Engineered features
-    "age_band", "high_chol", "hypertension", "tachycardia",
+    "high_chol", "hypertension", "tachycardia",
     "st_severe", "composite_risk",
 ]
 
@@ -54,7 +54,7 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     """
     d = df.copy()
 
-    # Age risk bands (AHA clinical groupings)
+    # Age risk bands (AHA clinical groupings) - Kept for legacy but removed from FEATURES
     d["age_band"] = pd.cut(
         d["age"],
         bins=[0, 40, 50, 60, 70, 100],
@@ -75,12 +75,13 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     d["st_severe"] = (d["oldpeak"] > 2.0).astype(int)
 
     # Composite risk score — simple additive, maximally interpretable
+    # Note: 'ca' was removed because dataset shows ca=0 is the highest risk state,
+    # adding (d["ca"] > 0) inverted the logic and masked the 1,2,3 variation.
     d["composite_risk"] = (
         d["high_chol"]
         + d["hypertension"]
         + d["st_severe"]
         + d["exang"]
-        + (d["ca"] > 0).astype(int)
     )
 
     return d

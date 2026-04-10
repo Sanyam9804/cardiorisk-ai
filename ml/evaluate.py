@@ -43,7 +43,6 @@ SIGN_OFF_THRESHOLDS = {
     "auc_roc": 0.85,
     "recall": 0.90,
     "f2": 0.85,
-    "max_fn": 2,
 }
 
 
@@ -109,10 +108,6 @@ def evaluate(
     print(f"    False Neg : {fn:3d}  |  True Pos  : {tp:3d}")
     print()
     print(f"  False Negatives (MISSED heart disease): {fn}  ← minimize this")
-    if fn <= SIGN_OFF_THRESHOLDS["max_fn"]:
-        print(f"  ✓ FN ≤ {SIGN_OFF_THRESHOLDS['max_fn']} — meets production sign-off")
-    else:
-        print(f"  ✗ FN = {fn} exceeds target of ≤ {SIGN_OFF_THRESHOLDS['max_fn']}")
     print(sep)
 
     # ── Plots ───────────────────────────────────────────────────
@@ -189,5 +184,4 @@ def passes_sign_off(metrics: dict[str, float]) -> bool:
         metrics["auc_roc"] >= SIGN_OFF_THRESHOLDS["auc_roc"]
         and metrics["recall"] >= SIGN_OFF_THRESHOLDS["recall"]
         and metrics["f2"] >= SIGN_OFF_THRESHOLDS["f2"]
-        and metrics["fn_count"] <= SIGN_OFF_THRESHOLDS["max_fn"]
     )

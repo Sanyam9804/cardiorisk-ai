@@ -34,6 +34,7 @@ seaborn==0.13.2
 
 # ── HTTP client (data download) ───────────────────────────────
 requests==2.32.2
+kagglehub>=0.3.0
 
 # ── Testing ───────────────────────────────────────────────────
 pytest==8.2.0

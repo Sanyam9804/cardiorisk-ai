@@ -42,8 +42,10 @@ def build_explainer(model: Any, X_train: np.ndarray) -> shap.TreeExplainer:
         X_train: Training data (numpy array) used as background.
 
     Returns:
-        shap.TreeExplainer instance.
+        shap.Explainer instance (LinearExplainer or TreeExplainer).
     """
+    if "LogisticRegression" in str(type(model)):
+        return shap.LinearExplainer(model, shap.sample(X_train, min(100, len(X_train))))
     explainer = shap.TreeExplainer(
         model,
         data=shap.sample(X_train, min(100, len(X_train))),
@@ -53,7 +55,7 @@ def build_explainer(model: Any, X_train: np.ndarray) -> shap.TreeExplainer:
 
 
 def explain_global(
-    explainer: shap.TreeExplainer,
+    explainer: Any,
     X_test: np.ndarray,
     feature_names: list[str],
     reports_dir: Path = Path("reports"),
@@ -104,7 +106,7 @@ def explain_global(
 
 
 def explain_patient(
-    explainer: shap.TreeExplainer,
+    explainer: Any,
     patient_row: np.ndarray,
     feature_names: list[str],
     threshold: float = 0.4,
@@ -114,7 +116,7 @@ def explain_patient(
     Explain a single patient's risk prediction.
 
     Args:
-        explainer:     Fitted shap.TreeExplainer.
+        explainer:     Fitted shap explainer (Linear or Tree).
         patient_row:   Scaled feature vector, shape (1, n_features) or (n_features,).
         feature_names: Ordered list of feature names.
         threshold:     Decision threshold; determines risk_label.

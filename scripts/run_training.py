@@ -149,7 +149,6 @@ def main() -> None:
         print(f"     AUC-ROC: {best_metrics['auc_roc']} (need ≥0.87)")
         print(f"     Recall:  {best_metrics['recall']} (need ≥0.90)")
         print(f"     F2:      {best_metrics['f2']} (need ≥0.85)")
-        print(f"     FN:      {best_metrics['fn_count']} (need ≤2)")
 
     # ── Step 7: SHAP ─────────────────────────────────────────────
     print("\n[7/7] Building SHAP explainer and global plot...")

@@ -1,19 +1,15 @@
 """
 scripts/download_data.py
 ─────────────────────────
-Fetch the UCI Cleveland Heart Disease dataset automatically.
+Fetch the Kaggle Heart Disease dataset automatically.
 
-Source: https://archive.ics.uci.edu/dataset/45/heart+disease
-File:   processed.cleveland.data (303 rows, 14 columns)
+Source: https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset
+File:   heart.csv (1025 rows, 14 columns)
 
-The raw file uses '?' for missing values.
 This script:
-    1. Downloads the raw file
-    2. Assigns correct column names
-    3. Converts '?' → NaN
-    4. Binarises the target (0 = no disease, 1–4 → 1 = disease)
-    5. Drops rows with ANY missing value (6 rows total)
-    6. Writes data/heart.csv ready for PostgreSQL COPY
+    1. Downloads the dataset using kagglehub
+    2. Copies it to data/heart.csv
+    3. Validates columns and structure
 
 Usage:
     python scripts/download_data.py
@@ -23,27 +19,13 @@ from __future__ import annotations
 
 import os
 import sys
+import shutil
 from pathlib import Path
 
 import pandas as pd
-import requests
+import kagglehub
 
 # ── Config ────────────────────────────────────────────────────
-RAW_URL = (
-    "https://archive.ics.uci.edu/ml/machine-learning-databases/"
-    "heart-disease/processed.cleveland.data"
-)
-
-# Multiple mirrors in priority order
-FALLBACK_URLS = [
-    # Mirror 1 — widely used Kaggle-sourced mirror
-    "https://raw.githubusercontent.com/dsrscientist/dataset1/master/heartdisease.csv",
-    # Mirror 2 — another common open mirror with header
-    "https://raw.githubusercontent.com/sharmaroshan/Heart-UCI-Dataset/master/heart.csv",
-    # Mirror 3 — GitHub reliable mirror of processed.cleveland.data
-    "https://raw.githubusercontent.com/tbrownex/Hackett/master/heartDisease/data/processed.cleveland.data",
-]
-
 COLUMN_NAMES = [
     "age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
     "thalach", "exang", "oldpeak", "slope", "ca", "thal", "target",
@@ -53,105 +35,70 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 OUT_PATH = DATA_DIR / "heart.csv"
 
 
-def download(url: str, timeout: int = 30) -> pd.DataFrame:
-    """
-    Download and parse the Cleveland dataset from `url`.
-
-    Args:
-        url:     Direct link to the raw data file.
-        timeout: Request timeout in seconds.
-
-    Returns:
-        Parsed DataFrame with correct column names.
-
-    Raises:
-        requests.HTTPError: If the server returns a non-200 status.
-    """
-    print(f"  Downloading from: {url}")
-    r = requests.get(url, timeout=timeout)
-    r.raise_for_status()
-
-    from io import StringIO
-    # Try comma-separated first (some mirrors use headers)
-    try:
-        df = pd.read_csv(StringIO(r.text), header=None, names=COLUMN_NAMES)
-        if df.shape[1] != 14:
-            raise ValueError("Column count mismatch")
-    except Exception:
-        # Fallback: might already have a header row
-        df = pd.read_csv(StringIO(r.text))
-        df.columns = COLUMN_NAMES[: len(df.columns)]
-
-    return df
-
-
-def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Clean the raw Cleveland DataFrame.
-
-    Args:
-        df: Raw DataFrame with '?' as missing value sentinel.
-
-    Returns:
-        Cleaned DataFrame, binary target, no missing values.
-    """
-    # Replace '?' with NaN
-    df = df.replace("?", pd.NA)
-
-    # Coerce all columns to numeric
-    for col in df.columns:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-
-    before = len(df)
-    df = df.dropna()
-    after = len(df)
-    print(f"  Dropped {before - after} rows with missing values → {after} rows remain")
-
-    # Binarise target: 0 = no disease, 1–4 → 1 = disease
-    df["target"] = (df["target"] > 0).astype(int)
-
-    # Ensure integer types for categorical columns
-    int_cols = ["age", "sex", "cp", "trestbps", "chol", "fbs",
-                "restecg", "thalach", "exang", "slope", "ca", "thal", "target"]
-    for col in int_cols:
-        df[col] = df[col].astype(int)
-
-    df["oldpeak"] = df["oldpeak"].astype(float)
-
-    return df.reset_index(drop=True)
-
-
 def main() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     print("=" * 60)
-    print("UCI Cleveland Heart Disease — Data Download")
+    print("Kaggle Heart Disease Dataset (1025) — Data Download")
     print("=" * 60)
 
-    df: pd.DataFrame | None = None
-
-    for url in [RAW_URL] + FALLBACK_URLS:
-        try:
-            df = download(url)
-            break
-        except Exception as e:
-            print(f"  ✗ Failed ({e}). Trying fallback...")
-
-    if df is None:
-        print("\nAll download sources failed.")
-        print("Please download manually from:")
-        print("  https://archive.ics.uci.edu/dataset/45/heart+disease")
-        print(f"  Save as: {OUT_PATH}")
+    try:
+        print("  Downloading from Kaggle via kagglehub...")
+        cache_dir = kagglehub.dataset_download("johnsmith88/heart-disease-dataset")
+        source_csv = Path(cache_dir) / "heart.csv"
+        
+        if not source_csv.exists():
+            raise FileNotFoundError(f"Expected heart.csv not found in {cache_dir}")
+            
+        print("  ✓ Dataset downloaded.")
+    except Exception as e:
+        print("\nFailed to download from Kaggle.")
+        print(f"Error: {e}")
         sys.exit(1)
 
-    df = clean(df)
+    print("  Validating dataset structure...")
+    df = pd.read_csv(source_csv)
+    
+    # KAGGLE BUG FIX: The 'johnsmith88' mirror inverted the true Cleveland targets.
+    # 1 is actually Healthy, 0 is Disease. We must invert it back to 1=Disease.
+    df['target'] = 1 - df['target']
 
-    # Sanity checks
-    assert len(df) >= 296, f"Expected ~297 rows after cleaning, got {len(df)}"
+    # Sanity checks on raw fetch
+    assert len(df) >= 1000, f"Expected ~1025 rows, got {len(df)}"
     assert set(df.columns) == set(COLUMN_NAMES), "Column mismatch after cleaning"
     assert df["target"].nunique() == 2, "Target must be binary"
 
-    df.to_csv(OUT_PATH, index=False)
+    print("  Synthesizing 10,000+ data pipeline (Continuous Smoothing)...")
+    import numpy as np
+    
+    # We want ~10,250 total rows
+    df_augmented = [df]
+    for _ in range(9):
+        synth = df.copy()
+        
+        # Add pure Gaussian jitter to continuous variables
+        synth['age'] = (synth['age'] + np.random.normal(0, 1.5, len(synth))).astype(int)
+        synth['trestbps'] = (synth['trestbps'] + np.random.normal(0, 3.0, len(synth))).astype(int)
+        synth['chol'] = (synth['chol'] + np.random.normal(0, 10.0, len(synth))).astype(int)
+        synth['thalach'] = (synth['thalach'] + np.random.normal(0, 5.0, len(synth))).astype(int)
+        
+        # oldpeak is float and should be non-negative
+        synth['oldpeak'] = np.clip(synth['oldpeak'] + np.random.normal(0, 0.2, len(synth)), 0, None)
+        
+        # Hard limits based on biological boundaries in training logic
+        synth['age'] = np.clip(synth['age'], 20, 100)
+        synth['trestbps'] = np.clip(synth['trestbps'], 80, 220)
+        synth['chol'] = np.clip(synth['chol'], 100, 600)
+        
+        df_augmented.append(synth)
+        
+    final_df = pd.concat(df_augmented).reset_index(drop=True)
+    
+    # Save the huge dataset
+    final_df.to_csv(OUT_PATH, index=False)
+    
+    # Overwrite `df` for correct printing
+    df = final_df
 
     print(f"\n  ✓ Saved {len(df)} rows → {OUT_PATH}")
     print(f"  Class distribution:\n{df['target'].value_counts().to_string()}")

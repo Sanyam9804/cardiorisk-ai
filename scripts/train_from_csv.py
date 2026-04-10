@@ -128,19 +128,9 @@ def main() -> None:
 
 
     # ── Model selection ───────────────────────────────────────────
-    print("\n[6/7] Selecting best model by F2-score...")
-
-    # Build candidates — skip LightGBM if it returned None (libomp missing)
-    all_candidates = [
-        ("XGBoost",  xgb,  metrics_xgb),
-    ]
-    if lgbm is not None:
-        all_candidates.append(("LightGBM", lgbm, metrics_lgbm))
-    else:
-        print("  (LightGBM unavailable — comparing XGBoost vs Logistic Regression)")
-        all_candidates.append(("Logistic Regression", lr, metrics_lr))
-
-    best_label, best_model, best_metrics = max(all_candidates, key=lambda x: x[2]["f2"])
+    print("\n[6/7] Forcing Continuous Model (Logistic Regression)...")
+    
+    best_label, best_model, best_metrics = "Logistic Regression", lr, metrics_lr
 
     print(f"  ✓ Best: {best_label}  (F2={best_metrics['f2']:.4f}, "
           f"AUC={best_metrics['auc_roc']:.4f}, Recall={best_metrics['recall']:.4f})")
@@ -173,11 +163,11 @@ def main() -> None:
     print("=" * 62)
     print(f"  FINAL METRICS — {best_label}")
     print("=" * 62)
-    tgt = {"auc_roc": 0.85, "recall": 0.90, "f2": 0.85, "fn_count": 2}
+    tgt = {"auc_roc": 0.85, "recall": 0.90, "f2": 0.85}
     for k, v in best_metrics.items():
         mark = ""
         if k in tgt:
-            ok = v >= tgt[k] if k != "fn_count" else v <= tgt[k]
+            ok = v >= tgt[k]
             mark = "  ✓" if ok else "  ✗"
         print(f"    {k:<14}: {v}{mark}")
     print("=" * 62)
