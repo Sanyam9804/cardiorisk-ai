@@ -1,0 +1,44 @@
+# Git-ignore for the Heart Attack Prediction project
+
+# ── Data (contains patient data — never commit) ───────────────
+data/
+*.csv
+
+# ── Model artifacts ───────────────────────────────────────────
+models/
+*.pkl
+*.joblib
+
+# ── Report outputs ────────────────────────────────────────────
+reports/
+
+# ── Secrets ───────────────────────────────────────────────────
+.env
+*.pem
+*.key
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+dist/
+build/
+*.egg-info/
+.eggs/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# ── macOS ─────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ── IDE ───────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
