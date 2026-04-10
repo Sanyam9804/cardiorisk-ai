@@ -18,7 +18,7 @@ const form          = document.getElementById('patient-form');
 const btnPredict    = document.getElementById('btn-predict');
 const btnDemo       = document.getElementById('btn-demo');
 const btnNew        = document.getElementById('btn-new');
-const btnCopy       = document.getElementById('btn-copy');
+const btnDownload   = document.getElementById('btn-download');
 const formError     = document.getElementById('form-error');
 const emptyState    = document.getElementById('empty-state');
 const loadingState  = document.getElementById('loading-state');
@@ -329,31 +329,100 @@ btnNew.addEventListener('click', () => {
   showEmpty();
 });
 
-// Copy report
-btnCopy.addEventListener('click', () => {
+// Download custom report
+btnDownload.addEventListener('click', () => {
   const result = form._lastResult;
   if (!result) return;
 
-  const reasons = (result.top_reasons || [])
-    .map(r => `  • ${FEATURE_LABELS[r.feature] || r.feature}: ${r.direction === 'increases_risk' ? '+' : '−'}${r.impact.toFixed(3)}`)
-    .join('\n');
+  // Retrieve patient inputs right before downloading
+  const patientData = readForm();
 
-  const report = [
-    '=== CardioRisk AI — Assessment Report ===',
-    `Risk Score   : ${(result.risk_score * 100).toFixed(1)}%`,
-    `Risk Label   : ${result.risk_label}`,
-    `Confidence   : ${result.confidence}`,
-    '',
-    'Top SHAP Drivers:',
-    reasons,
-    '',
-    result.disclaimer || '',
-    `Generated    : ${new Date().toISOString()}`,
-  ].join('\n');
+  // Prepare table rows for vitals
+  const inputsHtml = Object.entries(patientData)
+    .map(([key, val]) => `
+      <tr>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: 500; color: #475569; width: 50%;">${FEATURE_LABELS[key] || key}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: 700; color: #0f172a;">${val}</td>
+      </tr>
+    `).join('');
 
-  navigator.clipboard.writeText(report).then(() => {
-    btnCopy.textContent = '✓ Copied!';
-    setTimeout(() => { btnCopy.textContent = 'Copy Report'; }, 2000);
+  // Prepare SHAP reasons listing
+  const reasonsHtml = (result.top_reasons || [])
+    .map(r => {
+      const color = r.direction === 'increases_risk' ? '#ef4444' : '#22c55e';
+      const sign = r.direction === 'increases_risk' ? '+' : '−';
+      return `<li style="margin-bottom: 8px;">
+                <strong>${FEATURE_LABELS[r.feature] || r.feature}</strong>: 
+                <span style="color: ${color}; font-weight: bold;">${sign}${r.impact.toFixed(3)}</span>
+              </li>`;
+    }).join('');
+
+  // Define Risk Colors
+  const riskBg = result.risk_score > 0.65 ? '#fee2e2' : (result.risk_score > 0.40 ? '#fef3c7' : '#dcfce3');
+  const riskFg = result.risk_score > 0.65 ? '#ef4444' : (result.risk_score > 0.40 ? '#f59e0b' : '#22c55e');
+
+  // Build the HTML Report block
+  const reportHtml = `
+    <div style="padding: 40px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1e293b; max-width: 800px; margin: 0 auto; background: #fff;">
+      
+      <!-- Header -->
+      <div style="border-bottom: 3px solid #f43f5e; padding-bottom: 20px; margin-bottom: 30px;">
+        <h1 style="margin: 0; color: #e11d48; font-size: 28px; letter-spacing: -0.5px;">CardioRisk AI</h1>
+        <p style="margin: 5px 0 0 0; color: #64748b; font-size: 14px;">Official Clinical Assessment Report</p>
+        <p style="margin: 5px 0 0 0; color: #94a3b8; font-size: 12px;">Generated: ${new Date().toLocaleString()}</p>
+      </div>
+
+      <!-- AI Prediction Banner -->
+      <div style="background: ${riskBg}; border: 1px solid ${riskFg}; border-radius: 8px; padding: 25px; text-align: center; margin-bottom: 40px;">
+        <h2 style="margin: 0; color: ${riskFg}; font-size: 22px; text-transform: uppercase;">Assessment: ${result.risk_label}</h2>
+        <div style="font-size: 36px; font-weight: 800; color: #0f172a; margin: 10px 0;">${(result.risk_score * 100).toFixed(1)}%</div>
+        <p style="margin: 0; color: #475569; font-weight: 500;">Diagnostic Confidence: ${result.confidence}</p>
+      </div>
+
+      <!-- Two Column Layout -->
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 40px;">
+        <tr>
+          <td width="55%" valign="top" style="padding-right: 20px;">
+            <h3 style="margin-top: 0; color: #334155; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">Patient Medical Inputs</h3>
+            <table width="100%" style="border-collapse: collapse; font-size: 14px;">
+              ${inputsHtml}
+            </table>
+          </td>
+          <td width="45%" valign="top" style="padding-left: 20px;">
+            <h3 style="margin-top: 0; color: #334155; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">Primary Risk Drivers (SHAP)</h3>
+            <ul style="padding-left: 20px; font-size: 14px; color: #475569;">
+              ${reasonsHtml}
+            </ul>
+          </td>
+        </tr>
+      </table>
+
+      <!-- Footer Disclaimer -->
+      <div style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: center;">
+        <p style="color: #94a3b8; font-size: 11px; margin: 0;">${result.disclaimer || 'For clinical decision support only. Not a diagnostic tool. Must be reviewed by a licensed cardiologist.'}</p>
+        <p style="color: #cbd5e1; font-size: 10px; margin: 5px 0 0 0;">Powered by Penalized Logistic Regression & SHAP Explainability Engine</p>
+      </div>
+    </div>
+  `;
+
+  // Create temporary container
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = reportHtml;
+
+  // Options for html2pdf
+  const opt = {
+    margin:       0,
+    filename:     `CardioRisk_Report_${new Date().getTime()}.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2, useCORS: true },
+    jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+  };
+
+  btnDownload.textContent = 'Generating...';
+  
+  html2pdf().set(opt).from(tempDiv).save().then(() => {
+    btnDownload.textContent = '✓ Downloaded!';
+    setTimeout(() => { btnDownload.textContent = 'Download Report'; }, 2500);
   });
 });
 

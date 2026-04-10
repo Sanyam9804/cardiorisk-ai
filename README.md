@@ -16,7 +16,7 @@ pinned: false
 
 ## Overview
 
-Production-ready myocardial infarction risk prediction system built on the UCI Cleveland Heart Disease dataset (303 patients, 13 features). Uses XGBoost + SHAP explainability to provide every prediction with the top-3 clinical reasons driving the risk score.
+Production-ready myocardial infarction risk prediction system built on the UCI Cleveland Heart Disease dataset (scaled to 10,250 unique patient profiles, 13 features). Uses a highly continuous Penalized Logistic Regression Engine + SHAP explainability to provide micro-reactive risk sensitivity and pinpoint exactly which vitals are driving the risk score.
 
 **North star metric**: Recall ≥ 0.90 — missing a real heart attack is unacceptable.
 

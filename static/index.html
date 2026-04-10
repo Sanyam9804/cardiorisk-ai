@@ -274,7 +274,7 @@
         <!-- Action buttons -->
         <div class="result-actions">
           <button type="button" id="btn-new" class="btn btn-ghost btn-sm">New Assessment</button>
-          <button type="button" id="btn-copy" class="btn btn-ghost btn-sm">Copy Report</button>
+          <button type="button" id="btn-download" class="btn btn-ghost btn-sm">Download Report</button>
         </div>
       </div>
     </section>
@@ -284,14 +284,15 @@
   <!-- ── Footer ──────────────────────────────────────────────── -->
   <footer id="main-footer">
     <div class="footer-inner">
-      <span>UCI Cleveland Heart Disease Dataset · 303 patients · XGBoost + SHAP</span>
+      <span>UCI Cleveland Heart Disease Dataset · 10,250 patients · Logistic Regression + SHAP</span>
       <span class="footer-divider">|</span>
-      <span>Recall-optimised · Threshold 0.4 · F2-score target ≥ 0.85</span>
+      <span>Recall-optimised · Continuous Probability Function</span>
       <span class="footer-divider">|</span>
-      <span>⚕ Not a substitute for clinical judgment · Model Accuracy 82.0%</span>
+      <span>⚕ Not a substitute for clinical judgment · Blind Trial Consistency: 84.0%</span>
     </div>
   </footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="/js/dashboard.js"></script>
 </body>
 </html>
