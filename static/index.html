@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Heart attack risk prediction system powered by XGBoost and SHAP explainability. Clinical decision support for cardiologists — enter patient measurements to get an ML-powered risk assessment." />
+  <title>CardioRisk AI — Heart Attack Risk Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- ── Header ─────────────────────────────────────────────────── -->
+  <header id="main-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M14 24S3 17 3 10a5 5 0 0 1 11-1 5 5 0 0 1 11 1c0 7-11 14-11 14z" fill="url(#hg)" stroke="none"/>
+            <polyline points="2,14 6,10 10,16 14,8 18,13 22,11 26,14" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="hg" x1="3" y1="5" x2="25" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f43f5e"/>
+                <stop offset="1" stop-color="#e11d48"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-name">CardioRisk AI</span>
+          <span class="logo-sub">Clinical Decision Support</span>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ── Main grid ─────────────────────────────────────────────── -->
+  <main id="app-main">
+
+    <!-- ── LEFT: Input form ───────────────────────────────────── -->
+    <section class="panel panel-form" aria-labelledby="form-heading">
+      <h1 id="form-heading" class="panel-title">Clinical Data Entry</h1>
+      <p class="panel-subtitle">Enter patient demographics and measurements to generate an AI risk prediction.</p>
+
+      <form id="patient-form" novalidate autocomplete="off">
+
+        <!-- Demographics -->
+        <fieldset class="form-group">
+          <legend class="group-label">Demographics</legend>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="age" class="field-label">Age <span class="unit">(years)</span></label>
+              <input id="age" name="age" type="number" min="18" max="100" placeholder="18–100" required />
+            </div>
+            <div class="field">
+              <label for="sex" class="field-label">Biological Sex</label>
+              <select id="sex" name="sex" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="1">Male</option>
+                <option value="0">Female</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Symptoms -->
+        <fieldset class="form-group">
+          <legend class="group-label">Symptoms</legend>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="cp" class="field-label">Chest Pain Type
+                <span class="tooltip" data-tip="0=Typical angina · 1=Atypical · 2=Non-anginal · 3=Asymptomatic">?</span>
+              </label>
+              <select id="cp" name="cp" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="0">0 — Typical angina</option>
+                <option value="1">1 — Atypical angina</option>
+                <option value="2">2 — Non-anginal</option>
+                <option value="3">3 — Asymptomatic</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exang" class="field-label">Exercise-induced Angina</label>
+              <select id="exang" name="exang" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="1">Yes</option>
+                <option value="0">No</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Vitals -->
+        <fieldset class="form-group">
+          <legend class="group-label">Vitals &amp; Blood Work</legend>
+          <div class="field-grid cols-3">
+            <div class="field">
+              <label for="trestbps" class="field-label">Resting BP <span class="unit">(mm Hg)</span></label>
+              <input id="trestbps" name="trestbps" type="number" min="80" max="220" placeholder="80–220" required />
+            </div>
+            <div class="field">
+              <label for="chol" class="field-label">Cholesterol <span class="unit">(mg/dl)</span></label>
+              <input id="chol" name="chol" type="number" min="100" max="600" placeholder="100–600" required />
+            </div>
+            <div class="field">
+              <label for="fbs" class="field-label">Fasting Blood Sugar &gt;120
+                <span class="tooltip" data-tip="Fasting blood glucose >120 mg/dl">?</span>
+              </label>
+              <select id="fbs" name="fbs" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="1">Yes (&gt;120 mg/dl)</option>
+                <option value="0">No</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- ECG / Stress Test -->
+        <fieldset class="form-group">
+          <legend class="group-label">ECG &amp; Stress Test</legend>
+          <div class="field-grid cols-3">
+            <div class="field">
+              <label for="restecg" class="field-label">Resting ECG
+                <span class="tooltip" data-tip="0=Normal · 1=ST-T abnormality · 2=LV hypertrophy">?</span>
+              </label>
+              <select id="restecg" name="restecg" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="0">0 — Normal</option>
+                <option value="1">1 — ST-T Abnormality</option>
+                <option value="2">2 — LV Hypertrophy</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="thalach" class="field-label">Max Heart Rate <span class="unit">(bpm)</span></label>
+              <input id="thalach" name="thalach" type="number" min="60" max="220" placeholder="60–220" required />
+            </div>
+            <div class="field">
+              <label for="oldpeak" class="field-label">ST Depression <span class="unit">(mm)</span>
+                <span class="tooltip" data-tip="ST depression induced by exercise relative to rest. >2mm = significant ischemia.">?</span>
+              </label>
+              <input id="oldpeak" name="oldpeak" type="number" min="0" max="8" step="0.1" placeholder="0.0–8.0" required />
+            </div>
+          </div>
+          <div class="field-grid cols-2">
+            <div class="field">
+              <label for="slope" class="field-label">ST Slope
+                <span class="tooltip" data-tip="Slope of peak exercise ST segment">?</span>
+              </label>
+              <select id="slope" name="slope" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="0">0 — Upsloping</option>
+                <option value="1">1 — Flat</option>
+                <option value="2">2 — Downsloping</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ca" class="field-label">Major Vessels (fluoro)
+                <span class="tooltip" data-tip="Number of major vessels colored by fluoroscopy (0–3). Higher = worse.">?</span>
+              </label>
+              <select id="ca" name="ca" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Thalassemia -->
+        <fieldset class="form-group">
+          <legend class="group-label">Thalassemia</legend>
+          <div class="field-grid cols-1">
+            <div class="field">
+              <label for="thal" class="field-label">Thalassemia Type
+                <span class="tooltip" data-tip="1=Normal · 2=Fixed defect · 3=Reversible defect (highest risk)">?</span>
+              </label>
+              <select id="thal" name="thal" required>
+                <option value="" disabled selected>Select…</option>
+                <option value="1">1 — Normal</option>
+                <option value="2">2 — Fixed defect</option>
+                <option value="3">3 — Reversible defect</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <button type="button" id="btn-demo" class="btn btn-ghost">Load Demo Patient</button>
+          <button type="submit" id="btn-predict" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            Assess Risk
+          </button>
+        </div>
+
+        <div id="form-error" class="form-error" role="alert" aria-live="polite" hidden></div>
+      </form>
+    </section>
+
+    <!-- ── RIGHT: Results ────────────────────────────────────── -->
+    <section class="panel panel-results" aria-labelledby="results-heading">
+      <h2 id="results-heading" class="panel-title">Risk Assessment</h2>
+
+      <!-- Default empty state -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+            <circle cx="36" cy="36" r="34" stroke="rgba(244,63,94,0.15)" stroke-width="2"/>
+            <path d="M36 54S16 42 16 28a11 11 0 0 1 20-6.2A11 11 0 0 1 56 28c0 14-20 26-20 26z" fill="rgba(244,63,94,0.08)" stroke="rgba(244,63,94,0.3)" stroke-width="1.5"/>
+            <polyline points="20,36 26,30 30,36 36,22 42,30 46,28 52,34" stroke="rgba(244,63,94,0.4)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p class="empty-title">Awaiting Patient Data</p>
+        <p class="empty-sub">Fill in patient measurements and click <strong>Assess Risk</strong> to generate a prediction with SHAP explanations.</p>
+      </div>
+
+      <!-- Loading state -->
+      <div id="loading-state" class="loading-state" hidden>
+        <div class="pulse-ring" aria-hidden="true"></div>
+        <p>Running inference…</p>
+      </div>
+
+      <!-- Results (revealed after prediction) -->
+      <div id="results-panel" hidden>
+
+        <!-- Risk Gauge -->
+        <div class="gauge-container" role="img" aria-labelledby="gauge-label">
+          <svg id="gauge-svg" viewBox="0 0 200 120" class="gauge-svg" aria-hidden="true">
+            <!-- Background arc -->
+            <path d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="18" stroke-linecap="round"/>
+            <!-- Coloured arc (filled by JS) -->
+            <path id="gauge-arc" d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="#22c55e" stroke-width="18" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="251"/>
+            <!-- Needle indicator -->
+            <circle id="gauge-needle" cx="20" cy="100" r="6" fill="#0f172a" filter="url(#ns)"/>
+            <!-- Zone labels -->
+            <text x="18" y="118" class="gauge-zone-text" fill="#22c55e">LOW</text>
+            <text x="85" y="30" class="gauge-zone-text" fill="#f59e0b" text-anchor="middle">MED</text>
+            <text x="166" y="118" class="gauge-zone-text" fill="#ef4444" text-anchor="end">HIGH</text>
+            <defs>
+              <filter id="ns"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#000" flood-opacity="0.5"/></filter>
+            </defs>
+          </svg>
+          <div class="gauge-center-value">
+            <span id="gauge-score" class="gauge-score">—</span>
+            <span id="gauge-label" class="gauge-label">RISK SCORE</span>
+          </div>
+        </div>
+
+        <!-- Risk banner -->
+        <div id="risk-banner" class="risk-banner risk-low">
+          <div class="risk-banner-icon" aria-hidden="true"></div>
+          <div class="risk-banner-text">
+            <span id="risk-label-text" class="risk-label-text">—</span>
+            <span id="risk-confidence" class="risk-confidence">—</span>
+          </div>
+        </div>
+
+        <!-- SHAP Explanations -->
+        <div class="section-title">Why this score?</div>
+        <div id="shap-bars" class="shap-bars" role="list">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Clinical note -->
+        <div class="clinical-note" role="note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="disclaimer-text">For clinical decision support only. Not a diagnostic tool.</span>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="result-actions">
+          <button type="button" id="btn-new" class="btn btn-ghost btn-sm">New Assessment</button>
+          <button type="button" id="btn-copy" class="btn btn-ghost btn-sm">Copy Report</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────────────── -->
+  <footer id="main-footer">
+    <div class="footer-inner">
+      <span>UCI Cleveland Heart Disease Dataset · 303 patients · XGBoost + SHAP</span>
+      <span class="footer-divider">|</span>
+      <span>Recall-optimised · Threshold 0.4 · F2-score target ≥ 0.85</span>
+      <span class="footer-divider">|</span>
+      <span>⚕ Not a substitute for clinical judgment · Model Accuracy 82.0%</span>
+    </div>
+  </footer>
+
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>
