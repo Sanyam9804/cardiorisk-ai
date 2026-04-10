@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: heart_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: heart
+      POSTGRES_PASSWORD: heart
+      POSTGRES_DB: heartdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heart -d heartdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: heart_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://heart:heart@postgres:5432/heartdb
+      MODEL_THRESHOLD: "0.4"
+      LOG_LEVEL: INFO
+      MODELS_DIR: /app/models
+      DATA_DIR: /app/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+      - ./reports:/app/reports
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  pg_data:
